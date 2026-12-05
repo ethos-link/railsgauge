@@ -82,4 +82,22 @@ class ConfigurationTest < Minitest::Test
     Railsgauge.enable_for_verification!
     assert_predicate Railsgauge, :enabled?
   end
+
+  def test_auto_detects_job_backend_from_engine_constants_before_eager_load
+    good_job = Module.new
+    good_job.const_set(:Engine, Class.new)
+    Object.const_set(:GoodJob, good_job)
+    assert_equal :good_job, Railsgauge.configuration.resolved_job_backend
+  ensure
+    Object.send(:remove_const, :GoodJob) if Object.const_defined?(:GoodJob)
+  end
+
+  def test_auto_detects_solid_queue_from_engine_constant_before_eager_load
+    solid_queue = Module.new
+    solid_queue.const_set(:Engine, Class.new)
+    Object.const_set(:SolidQueue, solid_queue)
+    assert_equal :solid_queue, Railsgauge.configuration.resolved_job_backend
+  ensure
+    Object.send(:remove_const, :SolidQueue) if Object.const_defined?(:SolidQueue)
+  end
 end

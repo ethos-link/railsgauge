@@ -15,6 +15,10 @@ require "socket"
 require "tmpdir"
 require "railsgauge"
 
+if defined?(Rails) && Rails.root.nil?
+  Rails.define_singleton_method(:root) { Pathname.new(File.expand_path("..", __dir__)) }
+end
+
 module RailsgaugeTestSupport
   def reset_observability!
     Railsgauge.reset!

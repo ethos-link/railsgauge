@@ -10,7 +10,7 @@ require_relative "railsgauge/collectors/database"
 require_relative "railsgauge/collectors/active_job"
 require_relative "railsgauge/collectors/good_job"
 require_relative "railsgauge/collectors/solid_queue"
-require_relative "railsgauge/railtie" if defined?(Rails)
+require_relative "railsgauge/railtie"
 
 module Railsgauge
   class << self
