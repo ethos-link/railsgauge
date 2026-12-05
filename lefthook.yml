@@ -1,0 +1,10 @@
+pre-commit:
+  jobs:
+    - name: feature-branch
+      run: bundle exec ethos-gemkit guard
+    - name: standard
+      run: bundle exec rake standard
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: bundle exec ethos-gemkit commitlint --message {1}

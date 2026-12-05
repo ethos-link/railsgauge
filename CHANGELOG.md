@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Initial Rails 8 observability gem with shared `DirectFileStore` setup, bounded
+  `yabeda-rails` labels, Active Record SQL/pool/timeout collectors, unified
+  ActiveJob/GoodJob/Solid Queue collectors, Puma configuration helper, and
+  WEBrick-free job metrics listener.

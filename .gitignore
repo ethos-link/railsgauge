@@ -1,0 +1,12 @@
+/.bundle/
+/.ruby-gemset
+/.DS_Store
+/.yardoc/
+/coverage/
+/doc/
+/pkg/
+/tmp/
+/vendor/bundle/
+*.gem
+
+/gemfiles/*.lock

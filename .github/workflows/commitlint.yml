@@ -1,0 +1,12 @@
+name: Commit messages
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  messages:
+    uses: ethos-link/ethos-gemkit/.github/workflows/commitlint-consumer.yml@ea07425501da0a4cdd82594e1234d32783d4fc27 # v0.3.1
+    with:
+      toolkit-ref: ea07425501da0a4cdd82594e1234d32783d4fc27

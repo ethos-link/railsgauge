@@ -1,0 +1,16 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    types: [closed]
+    branches: [main]
+permissions:
+  contents: write
+  id-token: write
+  packages: write
+jobs:
+  release:
+    uses: ethos-link/ethos-gemkit/.github/workflows/release.yml@ea07425501da0a4cdd82594e1234d32783d4fc27 # v0.3.1
+    with:
+      rubygems-owner: '27209'
