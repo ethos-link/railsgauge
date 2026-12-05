@@ -15,7 +15,7 @@ class ConfigurationTest < Minitest::Test
     config = Railsgauge.configuration
 
     assert_equal 9394, config.port
-    assert_equal ["default"], config.queues
+    assert_nil config.queues
     assert_equal :auto, config.job_backend
     assert_equal 15, config.pool_sample_interval
     assert_equal "127.0.0.1", config.bind_address
@@ -41,6 +41,14 @@ class ConfigurationTest < Minitest::Test
     assert_equal :good_job, config.job_backend
     assert_equal :good_job, config.resolved_job_backend
     assert_in_delta 5.5, config.pool_sample_interval
+  end
+
+  def test_nil_restores_automatic_queue_discovery
+    config = Railsgauge.configuration
+    config.queues = ["maintenance"]
+    config.queues = nil
+
+    assert_nil config.queues
   end
 
   def test_validation_errors

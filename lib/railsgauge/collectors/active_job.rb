@@ -46,7 +46,7 @@ module Railsgauge
 
           config = Railsgauge.configuration
           queue = job.queue_name.to_s
-          return unless config.queues.include?(queue)
+          return if config.queues && !config.queues.include?(queue)
 
           backend = backend_label(config)
           labels = {queue: queue, backend: backend}
@@ -60,7 +60,7 @@ module Railsgauge
 
           config = Railsgauge.configuration
           queue = job.queue_name.to_s
-          return unless config.queues.include?(queue)
+          return if config.queues && !config.queues.include?(queue)
 
           scheduled_at = job.respond_to?(:scheduled_at) ? job.scheduled_at : nil
           eligible = [job.enqueued_at, scheduled_at].compact.max

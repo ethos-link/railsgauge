@@ -37,10 +37,19 @@ gem "railsgauge"
 
 ## Usage
 
-### 1. Configure queues (optional)
+### 1. Queue discovery
 
-If your app only uses the `default` queue, no initializer is required.
-Otherwise, create `config/initializers/railsgauge.rb`:
+No queue initializer is required. Railsgauge discovers queue names from GoodJob
+or Solid Queue job states on every collection. Queues with ready, running,
+failed, scheduled, blocked, or paused jobs appear automatically. Solid Queue
+pause records also expose paused queues without jobs. After a queue drains,
+its gauges report zero for the rest of the collector process's lifetime.
+Queues without jobs have no gauges until observed; restarting the process
+clears the observed queue names. Active Job execution metrics use the queue
+name supplied by each job.
+
+To restrict collection to specific queues, create
+`config/initializers/railsgauge.rb`:
 
 ```ruby
 # frozen_string_literal: true
@@ -90,7 +99,7 @@ redundant Rack middleware.
 | `enabled` | `Rails.env.production?` | Boolean or callable enabling instrumentation |
 | `port` | `9394` | TCP port for the private `/metrics` server |
 | `bind` | `"0.0.0.0"` in production, `"127.0.0.1"` otherwise | Bind host for `/metrics` |
-| `queues` | `["default"]` | Allowlisted queue names for `app_jobs_*` |
+| `queues` | `nil` | Discover backend queues automatically; set an array to restrict `app_jobs_*` to those names |
 | `job_backend` | `:auto` | `:auto`, `:good_job`, `:solid_queue`, or `:none` |
 | `collect_queue_gauges` | `ENV["SERVICE"] != "job"` | Boolean or callable controlling DB-wide queue gauges |
 | `pool_sample_interval` | `15` | Seconds between clustered worker DB pool samples |

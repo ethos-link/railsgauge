@@ -16,7 +16,7 @@ module Railsgauge
       @enabled = nil
       @port = DEFAULT_PORT
       @bind = nil
-      @queues = ["default"].freeze
+      @queues = nil
       @job_backend = :auto
       @collect_queue_gauges = nil
       @pool_sample_interval = DEFAULT_POOL_SAMPLE_INTERVAL
@@ -34,10 +34,14 @@ module Railsgauge
     end
 
     def queues=(values)
-      normalized = Array(values).map(&:to_s).reject(&:empty?).uniq
-      raise ArgumentError, "queues must contain at least one queue name" if normalized.empty?
+      if values.nil?
+        @queues = nil
+      else
+        normalized = Array(values).map(&:to_s).reject(&:empty?).uniq
+        raise ArgumentError, "queues must contain at least one queue name" if normalized.empty?
 
-      @queues = normalized.freeze
+        @queues = normalized.freeze
+      end
     end
 
     def job_backend=(value)
