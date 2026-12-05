@@ -70,9 +70,13 @@ module Railsgauge
     def resolved_job_backend
       return @job_backend unless @job_backend == :auto
 
-      if Object.const_defined?("GoodJob::Job")
+      adapter = configured_queue_adapter
+      return :good_job if adapter == "good_job"
+      return :solid_queue if adapter == "solid_queue"
+
+      if Object.const_defined?("GoodJob::Engine") || Object.const_defined?("GoodJob::Job")
         :good_job
-      elsif Object.const_defined?("SolidQueue::ReadyExecution")
+      elsif Object.const_defined?("SolidQueue::Engine") || Object.const_defined?("SolidQueue::ReadyExecution")
         :solid_queue
       else
         :none
@@ -88,6 +92,27 @@ module Railsgauge
 
     def production?
       defined?(Rails) && Rails.respond_to?(:env) && Rails.env&.production? == true
+    end
+
+    private
+
+    def configured_queue_adapter
+      return nil unless defined?(Rails) && Rails.respond_to?(:application)
+
+      adapter = Rails.application&.config&.try(:active_job)&.try(:queue_adapter)
+      return nil unless adapter
+
+      case adapter
+      when Symbol, String
+        adapter.to_s
+      else
+        name = adapter.class.name.to_s
+        if name.include?("GoodJob")
+          "good_job"
+        elsif name.include?("SolidQueue")
+          "solid_queue"
+        end
+      end
     end
   end
 end
