@@ -30,7 +30,7 @@ module Railsgauge
           with_executor do
             queues = Railsgauge.configuration.queues
             now = Time.respond_to?(:current) ? Time.current : Time.now.utc
-            jobs = ::GoodJob::Job.where(queue_name: queues)
+            jobs = queues ? ::GoodJob::Job.where(queue_name: queues) : ::GoodJob::Job.all
             due = jobs.queued.where(locked_by_id: nil)
             eligible = due.exclude_paused
             ready = eligible.group(:queue_name).count
@@ -40,6 +40,11 @@ module Railsgauge
             scheduled = jobs.unfinished.where("scheduled_at > ?", now).group(:queue_name).count
             paused = due.group(:queue_name).count
             workers = ::GoodJob::Process.active.count
+
+            unless queues
+              @observed_queues = Array(@observed_queues) | ready.keys | running.keys | failed.keys | scheduled.keys | paused.keys
+              queues = @observed_queues
+            end
 
             queues.each do |queue|
               labels = {queue: queue, backend: "good_job"}
@@ -56,6 +61,7 @@ module Railsgauge
         end
 
         def uninstall!
+          @observed_queues = nil
           @installed = false
         end
 

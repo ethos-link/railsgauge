@@ -13,6 +13,24 @@ class ActiveJobCollectorTest < Minitest::Test
     reset_observability!
   end
 
+  def test_records_execution_metrics_for_discovered_queues_without_configuration
+    Dir.mktmpdir("railsgauge-aj-auto-") do |dir|
+      setup_yabeda_with_store(dir)
+      Railsgauge::Collectors::ActiveJob.install!
+      Yabeda.configure!
+
+      job = FakeJob.new("discovered", Time.now.utc - 5, nil)
+      ActiveSupport::Notifications.instrument("perform_start.active_job", {job: job}) {}
+      ActiveSupport::Notifications.instrument("perform.active_job", {job: job}) {}
+
+      labels = {queue: "discovered", backend: "active_job"}
+      registry = Yabeda::Prometheus.registry
+      assert_equal 1.0, registry.get(:app_jobs_executed_total).get(labels: labels.merge(result: "success"))
+      assert_equal 1.0, registry.get(:app_jobs_execution_duration_seconds).get(labels: labels)["+Inf"]
+      assert_equal 1.0, registry.get(:app_jobs_queue_wait_seconds).get(labels: labels)["+Inf"]
+    end
+  end
+
   def test_records_execution_duration_result_and_queue_wait_for_allowlisted_queues
     Dir.mktmpdir("railsgauge-aj-") do |dir|
       setup_yabeda_with_store(dir)

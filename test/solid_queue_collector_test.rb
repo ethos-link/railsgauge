@@ -37,10 +37,20 @@ class SolidQueueCollectorTest < Minitest::Test
   end
 
   def test_collects_solid_queue_gauges_including_blocked_paused_and_workers
+    assert_queue_collection(queues: %w[default maintenance])
+  end
+
+  def test_discovers_queues_on_each_collection_and_zeros_drained_queues
+    assert_queue_collection(queues: nil)
+  end
+
+  private
+
+  def assert_queue_collection(queues:)
     Dir.mktmpdir("railsgauge-sq-") do |dir|
       setup_yabeda_with_store(dir)
       Railsgauge.configure do |config|
-        config.queues = %w[default maintenance]
+        config.queues = queues
         config.job_backend = :solid_queue
       end
       Railsgauge::Collectors::SolidQueue.install!
@@ -48,7 +58,7 @@ class SolidQueueCollectorTest < Minitest::Test
 
       oldest_time = Time.now.utc - 30
       fake_pause = Class.new do
-        def self.where(**)
+        def self.where(*)
           Struct.new(:list) do
             def pluck(_)
               list
@@ -57,7 +67,7 @@ class SolidQueueCollectorTest < Minitest::Test
         end
       end
       fake_ready = Class.new do
-        define_singleton_method(:where) do |**|
+        define_singleton_method(:where) do |*|
           eligible = FakeScope.new(FakeGroup.new(counts: {"default" => 5}, minimums: {"default" => oldest_time}))
           paused_rel = FakeScope.new(FakeGroup.new(counts: {"maintenance" => 3}))
           Class.new do
@@ -78,13 +88,13 @@ class SolidQueueCollectorTest < Minitest::Test
       make_joined = ->(counts) do
         Class.new do
           define_singleton_method(:joins) { |_| self }
-          define_singleton_method(:where) { |**| self }
+          define_singleton_method(:where) { |*| self }
           define_singleton_method(:group) { |_| FakeGroup.new(counts: counts) }
         end
       end
       make_simple = ->(counts) do
         Class.new do
-          define_singleton_method(:where) { |**| self }
+          define_singleton_method(:where) { |*| self }
           define_singleton_method(:group) { |_| FakeGroup.new(counts: counts) }
         end
       end
@@ -98,16 +108,26 @@ class SolidQueueCollectorTest < Minitest::Test
         end
       end
 
+      blocked_counts = {"default" => 1}
       with_fake_solid_queue(
         pause: fake_pause,
         ready: fake_ready,
         claimed: make_joined.call({"default" => 2}),
         failed: make_joined.call({"maintenance" => 1}),
         scheduled: make_simple.call({"default" => 6}),
-        blocked: make_simple.call({"default" => 1}),
+        blocked: make_simple.call(blocked_counts),
         process: fake_process
       ) do
         Yabeda.collect!
+        unless queues
+          labels = {queue: "late_queue", backend: "solid_queue"}
+          blocked_counts["late_queue"] = 7
+          Yabeda.collect!
+          assert_equal 7.0, Yabeda::Prometheus.registry.get(:app_jobs_blocked).get(labels: labels)
+          blocked_counts.delete("late_queue")
+          Yabeda.collect!
+          assert_equal 0.0, Yabeda::Prometheus.registry.get(:app_jobs_blocked).get(labels: labels)
+        end
       end
 
       registry = Yabeda::Prometheus.registry
@@ -126,8 +146,6 @@ class SolidQueueCollectorTest < Minitest::Test
       assert_equal 4.0, registry.get(:app_jobs_workers).get(labels: {backend: "solid_queue"})
     end
   end
-
-  private
 
   def with_fake_solid_queue(pause:, ready:, claimed:, failed:, scheduled:, blocked:, process:)
     mod = Module.new do

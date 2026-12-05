@@ -41,10 +41,20 @@ class GoodJobCollectorTest < Minitest::Test
   end
 
   def test_collects_good_job_queue_gauges_and_active_workers
+    assert_queue_collection(queues: %w[default maintenance])
+  end
+
+  def test_discovers_queues_on_each_collection_and_zeros_drained_queues
+    assert_queue_collection(queues: nil)
+  end
+
+  private
+
+  def assert_queue_collection(queues:)
     Dir.mktmpdir("railsgauge-gj-") do |dir|
       setup_yabeda_with_store(dir)
       Railsgauge.configure do |config|
-        config.queues = %w[default maintenance]
+        config.queues = queues
         config.job_backend = :good_job
       end
       Railsgauge::Collectors::GoodJob.install!
@@ -63,7 +73,8 @@ class GoodJobCollectorTest < Minitest::Test
       end.new(due_scope)
       running_scope = FakeScope.new(FakeGroup.new(counts: {"default" => 1}))
       discarded_scope = FakeScope.new(FakeGroup.new(counts: {"maintenance" => 4}))
-      scheduled_scope = FakeScope.new(FakeGroup.new(counts: {"default" => 2}))
+      scheduled_counts = {"default" => 2}
+      scheduled_scope = FakeScope.new(FakeGroup.new(counts: scheduled_counts))
       jobs_scope = Class.new do
         define_method(:queued) { queued_scope }
         define_method(:running) { running_scope }
@@ -71,6 +82,10 @@ class GoodJobCollectorTest < Minitest::Test
         define_method(:unfinished) { scheduled_scope }
       end.new
       fake_job = Struct.new(:scope) do
+        def all
+          scope
+        end
+
         def where(**)
           scope
         end
@@ -83,6 +98,15 @@ class GoodJobCollectorTest < Minitest::Test
 
       with_fake_good_job(fake_job, fake_process) do
         Yabeda.collect!
+        unless queues
+          labels = {queue: "late_queue", backend: "good_job"}
+          scheduled_counts["late_queue"] = 7
+          Yabeda.collect!
+          assert_equal 7.0, Yabeda::Prometheus.registry.get(:app_jobs_scheduled).get(labels: labels)
+          scheduled_counts.delete("late_queue")
+          Yabeda.collect!
+          assert_equal 0.0, Yabeda::Prometheus.registry.get(:app_jobs_scheduled).get(labels: labels)
+        end
       end
 
       registry = Yabeda::Prometheus.registry
@@ -101,8 +125,6 @@ class GoodJobCollectorTest < Minitest::Test
       assert_equal 2.0, registry.get(:app_jobs_workers).get(labels: {backend: "good_job"})
     end
   end
-
-  private
 
   def with_fake_good_job(fake_job, fake_process)
     mod = Module.new
