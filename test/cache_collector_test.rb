@@ -22,8 +22,8 @@ class CacheCollectorTest < Minitest::Test
       store.fetch("private", cache_group: :content) { flunk }
       store.read_multi("private", "missing", cache_group: "private")
       store.read_multi("private", "private")
-      store.read_multi("private", :private)
-      store.fetch_multi("private", :private, "missing") { "new" }
+      store.read_multi("private", :private, cache_group: :analytics)
+      store.fetch_multi("private", :private, "missing", cache_group: :workflow) { "new" }
       assert_raises(RuntimeError) { store.fetch("secret") { raise "hidden" } }
       Railsgauge::Collectors::Cache.uninstall!
       store.read("private", cache_group: :content)
@@ -33,8 +33,10 @@ class CacheCollectorTest < Minitest::Test
       %w[hit miss].each do |result|
         assert_equal 1, operations.get(labels: {operation: "read", group: "content", result: result})
       end
-      assert_equal 2, operations.get(labels: {operation: "read_multi", group: "other", result: "partial"})
-      assert_equal 2, operations.get(labels: {operation: "read_multi", group: "other", result: "hit"})
+      assert_equal 1, operations.get(labels: {operation: "read_multi", group: "other", result: "partial"})
+      assert_equal 1, operations.get(labels: {operation: "read_multi", group: "other", result: "hit"})
+      assert_equal 1, operations.get(labels: {operation: "read_multi", group: "analytics", result: "hit"})
+      assert_equal 1, operations.get(labels: {operation: "read_multi", group: "workflow", result: "partial"})
       assert_equal 1, operations.get(labels: {operation: "generate", group: "other", result: "error"})
       assert_equal 1, operations.get(labels: {operation: "write", group: "content", result: "completed"})
       assert_equal 1, registry.get(:app_cache_duration_seconds).get(labels: {operation: "generate", group: "content"})["+Inf"]
