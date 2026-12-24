@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Cache metrics — automatic after upgrade. No dashboard changes required.
+- Optional Rails cache option — `cache_group:` with `:fragment`, `:content`, `:provider`, `:analytics`, `:workflow` or `:state`. Other inputs map to `other`.
+- Counts — one per operation. Multi-read results include `partial`. Fetch hits count once as reads.
+- `completed` — no raised exception. Adapter-suppressed failures require backend telemetry.
+
 Queue discovery is now automatic. Applications without a `queues` setting
 collect all queues observed in backend job states and Active Job events,
 instead of only `default`.
