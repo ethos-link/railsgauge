@@ -7,6 +7,7 @@ require_relative "railsgauge/rails_labels"
 require_relative "railsgauge/pools"
 require_relative "railsgauge/puma"
 require_relative "railsgauge/collectors/database"
+require_relative "railsgauge/collectors/cache"
 require_relative "railsgauge/collectors/active_job"
 require_relative "railsgauge/collectors/good_job"
 require_relative "railsgauge/collectors/solid_queue"
@@ -52,6 +53,7 @@ module Railsgauge
       Yabeda.register_adapter(:prometheus, Yabeda::Prometheus::Adapter.new) unless Yabeda.adapters[:prometheus]
       install_rails_metrics! if should_install_rails_metrics?
       Collectors::Database.install!
+      Collectors::Cache.install!
       Collectors::ActiveJob.install!
       install_queue_gauges! if configuration.collect_queue_gauges?
       @installed = true
@@ -75,6 +77,7 @@ module Railsgauge
     def reset!
       Pools.stop
       Collectors::Database.uninstall!
+      Collectors::Cache.uninstall!
       Collectors::ActiveJob.uninstall!
       Collectors::GoodJob.uninstall!
       Collectors::SolidQueue.uninstall!

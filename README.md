@@ -86,6 +86,7 @@ Railsgauge.start_job_server!
 | `rails_*` | `requests_total`, `request_duration_seconds`, `view_runtime_seconds`, `db_runtime_seconds` (bounded `format`, `method`) |
 | `puma_*` | `backlog`, `running`, `busy_threads`, `pool_capacity`, `max_threads`, `requests_count`, `workers`, `booted_workers`, `old_workers` |
 | `app_db_*` | `queries_total`, `query_duration_seconds`, `pool_size`, `pool_busy`, `pool_waiting`, `pool_observed_at_seconds`, `connection_timeouts_total` |
+| `app_cache_*` | `operations_total` (operation, group, result), `duration_seconds` (operation, group) |
 | `app_jobs_*` | `execution_duration_seconds`, `queue_wait_seconds`, `executed_total`, `ready`, `oldest_ready_age_seconds`, `running`, `failed`, `scheduled`, `blocked` (Solid Queue), `paused`, `workers` |
 
 Edge HTTP RED metrics (`requests`, `errors`, `duration`) are intentionally left
