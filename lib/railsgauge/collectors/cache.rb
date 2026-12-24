@@ -48,7 +48,7 @@ module Railsgauge
           return "error" if payload[:exception]
           return payload[:hit] ? "hit" : "miss" if operation == "read"
           if operation == "read_multi"
-            hits = Array(payload[:hits]).size
+            hits = Array(payload[:hits]).uniq.size
             return "miss" if hits.zero?
 
             return (hits == payload[:key].uniq.size) ? "hit" : "partial"
